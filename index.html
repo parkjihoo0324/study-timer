@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SKYFOCUS: 집중을 위한 비행</title>
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --sky-day: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+            --sky-sunset: linear-gradient(180deg, #f093fb 0%, #f5576c 100%);
+            --sky-night: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+            --airline-blue: #000000;
+            --airline-gold: #c5a021;
+        }
+
+        body.is-night {
+            background-color: #020617;
+        }
+        
+        .is-night #window-view {
+            background-color: #000;
+        }
+        
+        .is-night .airplane-window-strip {
+            opacity: 1 !important;
+            filter: drop-shadow(0 0 4px #fbbf24);
+        }
+        .is-night .airplane-window-strip rect {
+            fill: #fbbf24 !important;
+        }
+
+        .is-night .cloud {
+            background: #1e293b !important;
+            box-shadow: 120px 0 0 -20px #1e293b, -100px 0 0 -10px #1e293b !important;
+            opacity: 0.3;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #000000;
+            overflow-x: hidden;
+            transition: background 1s ease;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Boarding Pass Style */
+        .ticket-shadow {
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .airplane-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes cloud-move {
+            from { transform: translateX(100vw); }
+            to { transform: translateX(-100% ); }
+        }
+
+        .cloud {
+            position: absolute;
+            animation: cloud-move var(--speed) linear infinite;
+            opacity: 0.7;
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .hidden-section {
+            display: none !important;
+        }
+
+        .visible-section {
+            display: block;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        #game-section.visible-section {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Swipe interaction */
+        .swipe-container {
+            position: relative;
+            height: 72px;
+            background: #f1f5f9;
+            border-radius: 36px;
+            overflow: hidden;
+            padding: 6px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .swipe-handle {
+            width: 60px;
+            height: 60px;
+            background: var(--airline-blue);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            position: absolute;
+            z-index: 10;
+            transition: transform 0.1s;
+            box-shadow: 0 10px 15px -3px rgba(10, 35, 81, 0.3);
+        }
+
+        /* Map styles */
+        .map-bg {
+            background-color: #075985;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/e/ec/World_map_blank_without_borders.svg');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.8;
+            mix-blend-mode: lighten;
+        }
+        
+        #map-view {
+            background: #0c4a6e;
+        }
+        
+        .progress-glow {
+            box-shadow: 0 0 15px var(--airline-gold);
+        }
+
+        /* Ticket Notches */
+        .ticket-notch-left, .ticket-notch-right {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #f8fafc; /* Body background color */
+            border-radius: 50%;
+            top: 50%;
+            z-index: 10;
+        }
+        .ticket-notch-left { left: -20px; transform: translateY(-50%); }
+        .ticket-notch-right { right: -20px; transform: translateY(-50%); }
+
+        .ticket-perforation {
+            border-left: 2px dashed #e2e8f0;
+            height: 100%;
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        /* Calendar styles */
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            border: 1px solid #f1f5f9;
+        }
+        .day-active {
+            background-color: var(--airline-blue);
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Sidebar Image */
+        .setup-img {
+            background-image: url('https://images.unsplash.com/photo-1436491865332-7a61a109c0f3?auto=format&fit=crop&q=80&w=1000');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header / Logo -->
+    <header class="fixed top-0 w-full p-6 z-[60] flex justify-between items-center bg-white/50 backdrop-blur-sm border-b border-slate-200/50">
+        <div class="flex items-center gap-2">
+            <i data-lucide="plane-takeoff" class="text-black"></i>
+            <span class="text-xl font-extrabold tracking-tighter text-black">SKYFOCUS</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <nav class="flex items-center gap-4 mr-2">
+                <button onclick="switchSection('setup')" class="flex items-center gap-1 text-xs font-black uppercase tracking-widest text-slate-400 hover:text-black transition-colors" title="Setup">
+                    <i data-lucide="settings-2" class="w-4 h-4 md:hidden"></i>
+                    <span class="hidden md:inline">Setup</span>
+                </button>
+                <button onclick="switchSection('result')" class="flex items-center gap-1 text-xs font-black uppercase tracking-widest text-slate-400 hover:text-black transition-colors" title="Dashboard">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 md:hidden"></i>
+                    <span class="hidden md:inline">Dashboard</span>
+                </button>
+            </nav>
+            <div id="current-time" class="text-sm font-mono text-black">12:00:00</div>
+        </div>
+    </header>
+
+    <main class="pt-24 pb-12 px-4 max-w-6xl mx-auto">
+        
+        <!-- STEP 1: BOARDING PASS SETUP (SPLIT UI) -->
+        <section id="setup-section" class="visible-section">
+            <div class="grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl ticket-shadow overflow-hidden min-h-[600px]">
+                <!-- Left: Image -->
+                <div class="md:col-span-5 setup-img relative min-h-[300px] md:min-h-full">
+                    <div class="absolute inset-0 bg-black/40"></div>
+                    <div class="absolute bottom-8 left-8 right-8 text-white">
+                        <p class="text-sm font-bold uppercase tracking-widest mb-2 opacity-80">프리미엄 집중 서비스</p>
+                        <h1 class="text-4xl font-black leading-tight italic">성공을 향한<br>즐거운 여정</h1>
+                    </div>
+                </div>
+
+                <!-- Right: Setup -->
+                <div class="md:col-span-7 flex flex-col relative">
+                    <!-- Ticket Design Elements -->
+                    <div class="ticket-notch-left hidden md:block"></div>
+                    <div class="ticket-perforation hidden md:block"></div>
+
+                    <div class="bg-black p-6 flex justify-between items-center text-white">
+                        <div class="flex flex-col">
+                            <h2 class="text-xs font-black uppercase tracking-[0.3em] opacity-70">탑승권 (Boarding Pass)</h2>
+                            <p class="text-lg font-bold">일반석 / 집중 모드</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[10px] font-mono opacity-60">게이트 42</p>
+                            <p class="text-[10px] font-mono opacity-60">구역 B</p>
+                        </div>
+                    </div>
+
+                    <div class="p-8 flex-grow space-y-10">
+                        <div class="grid grid-cols-1 gap-8">
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black text-black uppercase tracking-[0.2em]">비행 목적 / 과목 (Subject)</label>
+                                <input id="subject-input" type="text" placeholder="예: 수학 심화 학습" 
+                                    class="w-full text-2xl font-bold border-b-2 border-black py-3 focus:border-black outline-none transition-all placeholder:text-slate-300 text-black">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-[10px] font-black text-black uppercase tracking-[0.2em]">비행 시간 (Duration - Minutes)</label>
+                                <div class="flex items-center gap-4">
+                                    <input id="duration-input" type="number" placeholder="60" min="1" 
+                                        class="w-full text-2xl font-bold border-b-2 border-black py-3 focus:border-black outline-none transition-all placeholder:text-slate-300 text-black">
+                                    <span class="text-black font-black">분</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Swipe to Start -->
+                        <div class="space-y-4 pt-4">
+                            <div class="swipe-container" id="swipe-container">
+                                <div class="absolute inset-0 flex items-center justify-center text-slate-400 text-sm font-black pointer-events-none tracking-tighter italic">
+                                    이륙을 위해 슬라이드 하세요 >>>
+                                </div>
+                                <div id="swipe-handle" class="swipe-handle bg-black">
+                                    <i data-lucide="plane" class="w-6 h-6 rotate-90"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 bg-slate-100/50 text-[10px] text-slate-400 flex justify-between uppercase font-mono border-t border-slate-200/50">
+                        <span>Skyfocus Airlines corp.</span>
+                        <span>Terminal 3 / Zone A</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 2 & 3: MAIN FLIGHT UI -->
+        <section id="flight-section" class="hidden-section space-y-6">
+            
+            <!-- Flight Status Header -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 bg-white p-8 rounded-3xl ticket-shadow bg-white text-black">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-black text-white text-[10px] font-black px-2 py-0.5 rounded leading-none uppercase">현재 비행 중</span>
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest font-mono" id="flight-id">FL-707</p>
+                    </div>
+                    <h2 id="display-subject" class="text-4xl font-black text-black">과목명</h2>
+                </div>
+                <div class="flex gap-8 w-full md:w-auto">
+                    <div class="flex-1 md:text-right">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">남은 시간</p>
+                        <p id="timer" class="text-4xl font-mono font-bold leading-none tabular-nums text-black">00:00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main View Container -->
+            <div class="relative w-full aspect-video rounded-[32px] overflow-hidden ticket-shadow bg-slate-900 group">
+                
+                <!-- Window View Layer -->
+                <div id="window-view" class="absolute inset-0 transition-opacity duration-700 opacity-100">
+                    <div id="sky-bg" class="absolute inset-0 z-0"></div>
+                    <div id="clouds-container" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+                    
+                    <div class="absolute inset-0 flex items-center justify-center z-30">
+                        <div class="airplane-float">
+                            <!-- Precision Airliner Silhouette (Refined) -->
+                            <svg width="280" height="140" viewBox="0 0 100 50" fill="black" class="drop-shadow-[0_35px_70px_rgba(0,0,0,0.5)]">
+                                <!-- Fuselage -->
+                                <path d="M5,25 C8,12 40,9 70,9 L92,15 L98,25 L92,35 L70,41 C40,41 8,38 5,25 Z" />
+                                <!-- Tail Fin -->
+                                <path d="M82,12 L89,0 L97,12 Z" fill="#000" />
+                                <!-- Wings (Aerodynamic) -->
+                                <path d="M42,12 L48,-7 L68,12 Z" fill="#111" />
+                                <path d="M42,38 L48,57 L68,38 Z" fill="#111" />
+                                <!-- Engine Detail -->
+                                <rect x="44" y="4" width="10" height="5" rx="2.5" fill="#222" transform="rotate(-4, 44, 4)" />
+                                <rect x="44" y="41" width="10" height="5" rx="2.5" fill="#222" transform="rotate(4, 44, 41)" />
+                                <!-- Horizontal Stabilizers -->
+                                <path d="M88,16 L96,10 L99,16 Z" fill="#080808" />
+                                <path d="M88,34 L96,40 L99,34 Z" fill="#080808" />
+                                <!-- Nose Window Detail -->
+                                <path d="M12,25 L6,22 L6,28 Z" fill="#333" />
+                                <!-- Window Strip (Refined) -->
+                                <g class="airplane-window-strip" opacity="0.3">
+                                    <rect x="25" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="30" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="35" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="40" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="45" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="50" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="55" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                    <rect x="60" y="24" width="2" height="1" fill="#fff" rx="0.3" />
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map View Layer -->
+                <div id="map-view" class="absolute inset-0 transition-opacity duration-700 opacity-0 overflow-hidden">
+                    <div class="absolute inset-0 map-bg"></div>
+                    
+                    <!-- Flight Path -->
+                    <div class="absolute top-1/2 left-20 right-20 h-1 bg-white/10 -translate-y-1/2 rounded-full overflow-hidden">
+                        <div id="progress-line" class="h-full bg-airline-gold w-0 transition-all duration-1000 progress-glow"></div>
+                    </div>
+
+                    <!-- Ghosts and Planes -->
+                    <div class="absolute inset-0 px-20">
+                        <!-- Goal Indicator -->
+                        <div class="absolute top-1/2 left-full -translate-x-full -translate-y-[60px] flex flex-col items-center">
+                            <div class="bg-airline-gold text-airline-blue px-2 py-1 rounded text-[10px] font-black mb-1">DEST</div>
+                            <div class="w-0.5 h-12 bg-airline-gold"></div>
+                        </div>
+
+                        <!-- Ghost Airplane -->
+                        <div id="ghost-plane" class="absolute top-[35%] -translate-x-1/2 -translate-y-1/2 opacity-40 pointer-events-none transition-all duration-1000 hidden">
+                             <div class="flex flex-col items-center">
+                                <span class="text-[10px] font-black text-white/50 mb-1 uppercase tracking-tighter">Your Best</span>
+                                <svg width="40" height="20" viewBox="0 0 100 50" fill="white" class="opacity-50">
+                                    <path d="M5,25 C10,18 30,15 50,15 L85,18 L95,25 L85,32 L50,35 C30,35 10,32 5,25 Z" />
+                                </svg>
+                             </div>
+                        </div>
+
+                        <!-- Main Airplane -->
+                        <div id="map-plane" class="absolute top-[65%] -translate-x-1/2 -translate-y-1/2 transition-all duration-1000">
+                             <div class="flex flex-col items-center">
+                                <svg width="70" height="35" viewBox="0 0 100 50" fill="#c5a021" class="drop-shadow-[0_0_15px_rgba(197,160,33,0.8)]">
+                                    <path d="M5,25 C10,18 30,15 50,15 L85,18 L95,25 L85,32 L50,35 C30,35 10,32 5,25 Z" />
+                                    <path d="M45,15 L50,2 L60,15 Z" fill="#997a1a" />
+                                    <path d="M45,35 L50,48 L60,35 Z" fill="#997a1a" />
+                                </svg>
+                                <span class="text-[10px] font-black text-airline-gold mt-2 uppercase tracking-widest shadow-black">Current Flight</span>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Meal Overlay (Pause Mode) -->
+                <div id="meal-view" class="absolute inset-0 z-40 bg-black/95 flex flex-col items-center justify-center text-center p-8 transition-all duration-500 translate-y-full opacity-0 pointer-events-none [&.active]:pointer-events-auto [&.active]:translate-y-0 [&.active]:opacity-100">
+                    <div class="space-y-8 text-white">
+                        <div class="w-32 h-32 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-md">
+                            <i data-lucide="coffee" class="w-12 h-12 text-white"></i>
+                        </div>
+                        <div class="space-y-2">
+                            <h3 class="text-4xl font-black">기내 서비스 (휴식 중)</h3>
+                            <p class="text-white/60 max-w-xs mx-auto">잠시 휴식을 취하세요. 비행이 일시 중지되었습니다. 준비가 되면 재개 버튼을 눌러주세요.</p>
+                        </div>
+                        <div class="flex gap-4">
+                            <button id="resume-btn" class="bg-white text-black px-10 py-4 rounded-full font-bold hover:bg-opacity-90 active:scale-95 transition-all">
+                                비행 재개
+                            </button>
+                            <button id="cancel-btn-pause" class="bg-red-500 text-white px-10 py-4 rounded-full font-bold hover:bg-red-600 active:scale-95 transition-all">
+                                비행 중단
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Controls -->
+                <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 p-2 glass rounded-full z-50">
+                    <button id="toggle-view-btn" class="p-3 text-white rounded-full hover:bg-white/20 transition-colors" title="Toggle View">
+                        <i data-lucide="map" id="view-icon"></i>
+                    </button>
+                    <div class="w-[1px] h-4 bg-white/30"></div>
+                    <button id="pause-btn" class="p-3 text-white rounded-full hover:bg-white/20 transition-colors" title="Pause">
+                        <i data-lucide="pause"></i>
+                    </button>
+                    <div class="w-[1px] h-4 bg-white/30"></div>
+                    <button id="quit-btn" class="p-3 text-white rounded-full hover:bg-white/20 transition-colors group" title="Quit Flight">
+                        <i data-lucide="power" class="group-hover:text-red-400"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 4: LANDING & REPORT & CALENDAR -->
+        <section id="result-section" class="hidden-section space-y-6">
+            <div class="bg-white rounded-3xl ticket-shadow overflow-hidden text-center p-12 space-y-8 text-black">
+                <div class="space-y-2">
+                    <div class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+                    </div>
+                    <h2 class="text-4xl font-black text-black uppercase tracking-tighter">목적지 도착 (임무 완료)</h2>
+                    <p class="text-slate-600 font-medium">학업의 목적지에 명예롭게 착륙했습니다.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-8 border-2 border-slate-100 rounded-3xl space-y-2 flex flex-col justify-center">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">집중도 등급</p>
+                        <p id="result-grade" class="text-7xl font-black text-black">A</p>
+                    </div>
+                    <div class="p-8 border-2 border-slate-100 rounded-3xl space-y-6 text-left">
+                        <div class="space-y-1">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">비행 기록</p>
+                            <p id="result-subject" class="text-2xl font-black text-black">과목명</p>
+                        </div>
+                        <div class="flex justify-between items-end border-t pt-4">
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">총 비행 시간</p>
+                                <p id="result-time" class="text-xl font-bold font-mono">00:00:00</p>
+                            </div>
+                            <div id="new-record-badge" class="hidden text-airline-gold animate-bounce">
+                                <i data-lucide="award" class="w-10 h-10"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Calendar Section -->
+                <div class="border-t border-slate-100 pt-8 space-y-6">
+                    <div class="flex justify-between items-center px-4">
+                        <h3 class="text-lg font-black text-black uppercase tracking-widest">비행 내역</h3>
+                        <div id="calendar-month-name" class="text-sm font-bold text-slate-500">2026년 5월</div>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-6 rounded-3xl">
+                        <div class="grid grid-cols-7 gap-2 mb-2">
+                            <div class="text-[10px] font-black text-slate-400 text-center">일</div>
+                            <div class="text-[10px] font-black text-slate-400 text-center">월</div>
+                            <div class="text-[10px] font-black text-slate-400 text-center">화</div>
+                            <div class="text-[10px] font-black text-slate-400 text-center">수</div>
+                            <div class="text-[10px] font-black text-slate-400 text-center">목</div>
+                            <div class="text-[10px] font-black text-slate-400 text-center">금</div>
+                            <div class="text-[10px] font-black text-slate-400 text-center">토</div>
+                        </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-2">
+                            <!-- JS injected -->
+                        </div>
+                    </div>
+
+                    <div id="day-detail" class="text-left text-xs font-bold text-slate-600 bg-white p-4 rounded-2xl border border-slate-100 hidden">
+                        오늘의 비행: <span class="text-black" id="day-detail-text"></span>
+                    </div>
+                </div>
+
+                <button id="restart-btn" class="w-full bg-black text-white py-5 rounded-2xl text-lg font-bold hover:shadow-xl transition-all active:scale-95">
+                    새로운 비행 시작
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Mini Game Section (Easter Egg) -->
+    <section id="game-section" class="hidden-section fixed inset-0 z-[1000] bg-slate-900 flex flex-col items-center justify-center overflow-hidden">
+        <div class="absolute top-8 left-8 text-white z-50">
+            <h3 class="text-2xl font-black italic tracking-tighter">FLIGHT DODGE</h3>
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Easter Egg Mode</p>
+        </div>
+        <div class="absolute top-8 right-8 text-right text-white z-50">
+            <div id="game-score" class="text-3xl font-mono font-bold">0m</div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Altitude Traveled</p>
+        </div>
+        
+        <canvas id="game-canvas" class="w-full h-full"></canvas>
+        
+        <div id="game-over-overlay" class="absolute inset-0 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center text-white p-6 transition-opacity duration-500 opacity-0 pointer-events-none">
+            <h2 class="text-6xl font-black italic tracking-tighter mb-2">MAYDAY!</h2>
+            <p class="text-xl font-medium text-slate-300 mb-8">기류가 불안정하여 비행이 중단되었습니다.</p>
+            <button id="close-game-btn" class="px-8 py-4 bg-white text-black font-black uppercase tracking-widest hover:scale-105 transition-transform pointer-events-auto"> cockpit으로 복귀</button>
+        </div>
+    </section>
+
+    <script>
+        // --- State Management ---
+        let timerSeconds = 0;
+        let goalSeconds = 0;
+        let isPaused = false;
+        let timerInterval = null;
+        let currentView = 'window'; 
+        let bestRecord = localStorage.getItem('skyfocus_best') || 0;
+        let history = JSON.parse(localStorage.getItem('skyfocus_history') || '{}');
+        
+        // --- DOM Elements ---
+        const sections = {
+            setup: document.getElementById('setup-section'),
+            flight: document.getElementById('flight-section'),
+            result: document.getElementById('result-section'),
+            game: document.getElementById('game-section')
+        };
+
+        const inputs = {
+            subject: document.getElementById('subject-input'),
+            duration: document.getElementById('duration-input')
+        };
+
+        const displays = {
+            subject: document.getElementById('display-subject'),
+            timer: document.getElementById('timer'),
+            sky: document.getElementById('sky-bg'),
+            progressLine: document.getElementById('progress-line'),
+            mapPlane: document.getElementById('map-plane'),
+            ghostPlane: document.getElementById('ghost-plane'),
+            mealOverlay: document.getElementById('meal-view'),
+            resultGrade: document.getElementById('result-grade'),
+            resultSubject: document.getElementById('result-subject'),
+            resultTime: document.getElementById('result-time'),
+            newRecord: document.getElementById('new-record-badge'),
+            clouds: document.getElementById('clouds-container'),
+            calGrid: document.getElementById('calendar-grid'),
+            calMonth: document.getElementById('calendar-month-name'),
+            dayDetail: document.getElementById('day-detail'),
+            dayDetailText: document.getElementById('day-detail-text'),
+            game: document.getElementById('game-section')
+        };
+
+        const btns = {
+            toggleView: document.getElementById('toggle-view-btn'),
+            pause: document.getElementById('pause-btn'),
+            resume: document.getElementById('resume-btn'),
+            cancelPause: document.getElementById('cancel-btn-pause'),
+            quit: document.getElementById('quit-btn'),
+            restart: document.getElementById('restart-btn'),
+            closeGame: document.getElementById('close-game-btn')
+        };
+
+        // --- Initialization ---
+        function init() {
+            lucide.createIcons();
+            updateRealTime();
+            setInterval(updateRealTime, 1000);
+            updateSkyColor();
+            createClouds();
+            initSwipe();
+            renderCalendar();
+        }
+
+        // --- Swipe Logic ---
+        function initSwipe() {
+            const container = document.getElementById('swipe-container');
+            const handle = document.getElementById('swipe-handle');
+            let isDragging = false;
+            let startX = 0;
+            const limit = container.offsetWidth - handle.offsetWidth - 8;
+
+            const onStart = (e) => {
+                isDragging = true;
+                startX = (e.type.includes('touch') ? e.touches[0].clientX : e.clientX);
+                handle.style.transition = 'none';
+            };
+
+            const onMove = (e) => {
+                if (!isDragging) return;
+                const currentX = (e.type.includes('touch') ? e.touches[0].clientX : e.clientX);
+                let delta = currentX - startX;
+                delta = Math.max(0, Math.min(delta, limit));
+                handle.style.transform = `translateX(${delta}px)`;
+
+                if (delta >= limit) {
+                    isDragging = false;
+                    handle.style.transform = `translateX(${limit}px)`;
+                    startFlight();
+                }
+            };
+
+            const onEnd = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                handle.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+                handle.style.transform = `translateX(0px)`;
+            };
+
+            handle.addEventListener('mousedown', onStart);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+
+            handle.addEventListener('touchstart', onStart, {passive: true});
+            window.addEventListener('touchmove', onMove, {passive: false});
+            window.addEventListener('touchend', onEnd);
+        }
+
+        // --- Core Logic ---
+        function startFlight() {
+            const subject = inputs.subject.value || "미지정 임무";
+            const duration = parseInt(inputs.duration.value) || 60;
+
+            if (duration <= 0) {
+                alert("유효한 비행 시간을 입력해 주세요.");
+                resetHandle();
+                return;
+            }
+
+            goalSeconds = duration * 60;
+            timerSeconds = 0;
+            isPaused = false;
+
+            document.getElementById('flight-id').textContent = 'FL-' + Math.floor(Math.random()*900 + 100);
+            displays.subject.textContent = subject;
+            updateTimerDisplay();
+
+            if (bestRecord > 0) {
+                displays.ghostPlane.classList.remove('hidden');
+                updatePlanePositions();
+            } else {
+                displays.ghostPlane.classList.add('hidden');
+            }
+
+            switchSection('flight');
+            startTimer();
+            resetHandle();
+        }
+
+        function resetHandle() {
+            const handle = document.getElementById('swipe-handle');
+            handle.style.transition = 'transform 0.3s';
+            handle.style.transform = `translateX(0px)`;
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!isPaused) {
+                    timerSeconds++;
+                    updateTimerDisplay();
+                    updatePlanePositions();
+                    updateSkyColor();
+
+                    if (timerSeconds >= goalSeconds) {
+                        endFlight();
+                    }
+                }
+            }, 1000);
+        }
+
+        function endFlight() {
+            clearInterval(timerInterval);
+            isPaused = false;
+            
+            // Calculate Grade
+            let grade = 'S';
+            if (timerSeconds < goalSeconds * 0.5) grade = 'C';
+            else if (timerSeconds < goalSeconds * 0.8) grade = 'B';
+            else if (timerSeconds < goalSeconds) grade = 'A';
+
+            displays.resultGrade.textContent = grade;
+            displays.resultSubject.textContent = inputs.subject.value || "미지정 임무";
+            displays.resultTime.textContent = formatTime(timerSeconds);
+
+            // Save History (only if some time spent)
+            if (timerSeconds > 10) {
+                saveHistory(inputs.subject.value || "미지정 임무", timerSeconds);
+            }
+
+            // Check Record
+            if (timerSeconds > bestRecord) {
+                localStorage.setItem('skyfocus_best', timerSeconds);
+                bestRecord = timerSeconds;
+                displays.newRecord.classList.remove('hidden');
+            } else {
+                displays.newRecord.classList.add('hidden');
+            }
+
+            renderCalendar();
+            displays.mealOverlay.classList.remove('active');
+            switchSection('result');
+        }
+
+        function quitFlight() {
+            endFlight();
+        }
+
+        function pauseFlight() {
+            isPaused = true;
+            displays.mealOverlay.classList.add('active');
+            btns.pause.innerHTML = '<i data-lucide="play"></i>';
+            lucide.createIcons();
+        }
+
+        function resumeFlight() {
+            isPaused = false;
+            displays.mealOverlay.classList.remove('active');
+            btns.pause.innerHTML = '<i data-lucide="pause"></i>';
+            lucide.createIcons();
+        }
+
+        function togglePause() {
+            if (isPaused) resumeFlight();
+            else pauseFlight();
+        }
+
+        function toggleView() {
+            const windowView = document.getElementById('window-view');
+            const mapView = document.getElementById('map-view');
+            const viewIcon = document.getElementById('view-icon');
+
+            if (currentView === 'window') {
+                windowView.style.opacity = '0';
+                mapView.style.opacity = '1';
+                viewIcon.setAttribute('data-lucide', 'cloud');
+                currentView = 'map';
+            } else {
+                windowView.style.opacity = '1';
+                mapView.style.opacity = '0';
+                viewIcon.setAttribute('data-lucide', 'map');
+                currentView = 'window';
+            }
+            lucide.createIcons();
+        }
+
+        // --- History & Calendar ---
+        function saveHistory(subject, seconds) {
+            const today = new Date().toISOString().split('T')[0];
+            if (!history[today]) history[today] = [];
+            history[today].push({subject, seconds, time: new Date().toLocaleTimeString()});
+            localStorage.setItem('skyfocus_history', JSON.stringify(history));
+        }
+
+        function renderCalendar() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const monthName = `${year}년 ${month + 1}월`;
+            displays.calMonth.textContent = monthName;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            displays.calGrid.innerHTML = '';
+            
+            // Empty slots
+            for (let i = 0; i < firstDay; i++) {
+                displays.calGrid.innerHTML += '<div class="calendar-day opacity-20 text-slate-300"></div>';
+            }
+
+            // Days
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${year}-${(month+1).toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`;
+                const isActive = history[dateStr] ? 'day-active' : 'text-slate-500';
+                const dayEl = document.createElement('div');
+                dayEl.className = `calendar-day cursor-pointer hover:bg-slate-200 transition-colors ${isActive}`;
+                dayEl.textContent = d;
+                
+                dayEl.onclick = () => {
+                    if (history[dateStr]) {
+                        displays.dayDetail.classList.remove('hidden');
+                        const missions = history[dateStr].map(m => `[${m.subject} - ${Math.floor(m.seconds/60)}분]`).join(', ');
+                        displays.dayDetailText.textContent = missions;
+                    } else {
+                        displays.dayDetail.classList.add('hidden');
+                    }
+                };
+                displays.calGrid.appendChild(dayEl);
+            }
+        }
+
+        // --- Helpers ---
+        function updateTimerDisplay() {
+            const remaining = Math.max(0, goalSeconds - timerSeconds);
+            displays.timer.textContent = formatTime(remaining);
+        }
+
+        function formatTime(s) {
+            const hrs = Math.floor(s / 3600);
+            const min = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            return `${hrs > 0 ? hrs + ':' : ''}${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+        }
+
+        function updatePlanePositions() {
+            const progress = (timerSeconds / goalSeconds) * 100;
+            displays.progressLine.style.width = `${Math.min(100, progress)}%`;
+            displays.mapPlane.style.left = `${Math.min(100, progress)}%`;
+
+            if (bestRecord > 0) {
+                const ghostProgress = (timerSeconds / bestRecord) * 100;
+                displays.ghostPlane.style.left = `${Math.min(100, ghostProgress)}%`;
+            }
+        }
+
+        function updateSkyColor() {
+            const now = new Date();
+            const hour = now.getHours();
+            let style = 'var(--sky-day)';
+            let isNight = false;
+
+            if (hour >= 17 && hour < 20) {
+                style = 'var(--sky-sunset)';
+            } else if (hour >= 20 || hour < 6) {
+                style = 'var(--sky-night)';
+                isNight = true;
+            }
+
+            displays.sky.style.background = style;
+            if (isNight) {
+                document.body.classList.add('is-night');
+            } else {
+                document.body.classList.remove('is-night');
+            }
+        }
+
+        function updateRealTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', { hour12: false });
+        }
+
+        function createClouds() {
+            displays.clouds.innerHTML = '';
+            for (let i = 0; i < 12; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                const size = Math.random() * 150 + 100;
+                const top = Math.random() * 90;
+                const speed = Math.random() * 30 + 15;
+                const delay = Math.random() * -40;
+
+                cloud.style.cssText = `
+                    width: ${size}px;
+                    height: ${size * 0.4}px;
+                    background: white;
+                    border-radius: 100px;
+                    top: ${top}%;
+                    --speed: ${speed}s;
+                    animation-delay: ${delay}s;
+                    box-shadow: 120px 0 0 -20px white, -100px 0 0 -10px white;
+                    filter: blur(25px);
+                `;
+                displays.clouds.appendChild(cloud);
+            }
+        }
+
+        // --- Mini Game Logic (Easter Egg) ---
+        let gameActive = false;
+        let gameScore = 0;
+        let gameAnimationFrame;
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const planeImg = new Image();
+        planeImg.src = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50" fill="white"><path d="M5,25 C8,12 40,9 70,9 L92,15 L98,25 L92,35 L70,41 C40,41 8,38 5,25 Z"/><path d="M82,12 L89,0 L97,12 Z"/><path d="M42,12 L48,-7 L68,12 Z"/><path d="M42,38 L48,57 L68,38 Z"/><path d="M88,16 L96,10 L99,16 Z"/><path d="M88,34 L96,40 L99,34 Z"/></svg>');
+
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let obstacles = [];
+        let speed = 5;
+
+        function initGame() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            gameActive = true;
+            gameScore = 0;
+            obstacles = [];
+            speed = 5;
+            isPaused = true; 
+            
+            canvas.style.cursor = 'none';
+            document.getElementById('game-over-overlay').classList.add('pointer-events-none', 'opacity-0');
+            switchSection('game');
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            ctx.fillStyle = document.body.classList.contains('is-night') ? '#020617' : '#0ea5e9';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Stars for night
+            if (document.body.classList.contains('is-night')) {
+                ctx.fillStyle = 'white';
+                for (let i = 0; i < 50; i++) {
+                    ctx.beginPath();
+                    ctx.arc((i * 1234.5) % canvas.width, (i * 987.6) % canvas.height, 1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Draw/Update Obstacles (Storm Clouds)
+            if (Math.random() < 0.03) {
+                obstacles.push({
+                    x: canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 40 + Math.random() * 60,
+                    speed: speed + Math.random() * 4
+                });
+            }
+
+            ctx.fillStyle = document.body.classList.contains('is-night') ? '#1e293b' : 'rgba(255,255,255,0.8)';
+            obstacles.forEach((obs, idx) => {
+                obs.x -= obs.speed;
+                ctx.beginPath();
+                ctx.arc(obs.x, obs.y, obs.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Collision Check
+                const dx = obs.x - (mouseX - 20);
+                const dy = obs.y - mouseY;
+                const distance = Math.sqrt(dx*dx + dy*dy);
+                if (distance < obs.size + 20) {
+                    gameOver();
+                }
+            });
+
+            obstacles = obstacles.filter(o => o.x > -200);
+
+            // Draw Player Plane
+            ctx.drawImage(planeImg, mouseX - 50, mouseY - 25, 100, 50);
+
+            // Score
+            gameScore += 1;
+            document.getElementById('game-score').textContent = `${gameScore}m`;
+            
+            if (gameScore % 500 === 0) speed += 0.5;
+
+            gameAnimationFrame = requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameActive = false;
+            canvas.style.cursor = 'auto';
+            cancelAnimationFrame(gameAnimationFrame);
+            document.getElementById('game-over-overlay').classList.remove('pointer-events-none', 'opacity-0');
+            document.getElementById('game-over-overlay').classList.add('flex'); // Ensure it's flex
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        btns.closeGame.addEventListener('click', () => {
+            gameActive = false;
+            isPaused = false;
+            canvas.style.cursor = 'auto';
+            document.getElementById('game-over-overlay').classList.add('pointer-events-none', 'opacity-0');
+            switchSection('flight');
+        });
+
+        // Trigger Easter Egg
+        document.querySelector('.airplane-float').addEventListener('click', () => {
+            if (sections.flight.classList.contains('visible-section')) {
+                initGame();
+            }
+        });
+
+        function switchSection(name) {
+            const isComingFromFlight = sections.flight.classList.contains('visible-section');
+
+            Object.values(sections).forEach(s => {
+                s.classList.remove('visible-section');
+                s.classList.add('hidden-section');
+            });
+            
+            // Adjust title for result-section based on context
+            if (name === 'result') {
+                const titleEl = document.querySelector('#result-section h2');
+                const subTitleEl = document.querySelector('#result-section p');
+                
+                if (isComingFromFlight) {
+                    titleEl.textContent = "목적지 도착 (임무 완료)";
+                    subTitleEl.textContent = "학업의 목적지에 명예롭게 착륙했습니다.";
+                } else {
+                    titleEl.textContent = "나의 비행 기록 (Dashboard)";
+                    subTitleEl.textContent = "지금까지의 비행 기록을 한눈에 확인하세요.";
+                }
+            }
+
+            sections[name].classList.remove('hidden-section');
+            sections[name].classList.add('visible-section');
+        }
+
+        // --- Event Listeners ---
+        btns.pause.addEventListener('click', togglePause);
+        btns.resume.addEventListener('click', resumeFlight);
+        btns.cancelPause.addEventListener('click', quitFlight);
+        btns.quit.addEventListener('click', quitFlight);
+        btns.toggleView.addEventListener('click', toggleView);
+        btns.restart.addEventListener('click', () => {
+            switchSection('setup');
+            inputs.subject.value = '';
+            inputs.duration.value = '';
+        });
+
+        init();
+    </script>
+</body>
+</html>
